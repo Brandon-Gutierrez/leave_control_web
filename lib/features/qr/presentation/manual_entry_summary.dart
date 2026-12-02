@@ -4,10 +4,9 @@ import '../../../core/theme/app_colors.dart';
 
 String _two(int n) => n.toString().padLeft(2, '0');
 
-/// «08:15:30» (hora de este equipo).
+/// «08:15:30», la hora tal cual la informa Comteco (sin pasarla a la zona del equipo).
 String formatFullTime(DateTime time) {
-  final local = time.toLocal();
-  return '${_two(local.hour)}:${_two(local.minute)}:${_two(local.second)}';
+  return '${_two(time.hour)}:${_two(time.minute)}:${_two(time.second)}';
 }
 
 /// Cuánto tiempo estuvo fuera: «45 s», «26 min 5 s», «2 h 0 min 9 s» o, si
@@ -33,19 +32,28 @@ class ManualEntrySummary extends StatelessWidget {
   /// Solo en un retorno.
   final DateTime? returnedAt;
 
-  const ManualEntrySummary({super.key, this.leftAt, this.returnedAt});
+  /// Tiempo fuera que calculó el servidor con las dos horas de Comteco. Si no
+  /// llega pero se tienen ambas horas, se calcula con ellas; nunca con el
+  /// reloj de este equipo.
+  final int? secondsAway;
+
+  const ManualEntrySummary({
+    super.key,
+    this.leftAt,
+    this.returnedAt,
+    this.secondsAway,
+  });
 
   /// La salida de otro día lleva su fecha («01/03 23:50:00»).
   String _departure(DateTime left) {
-    final back = returnedAt?.toLocal();
-    final local = left.toLocal();
+    final back = returnedAt;
     final otherDay =
         back != null &&
-        (back.year != local.year ||
-            back.month != local.month ||
-            back.day != local.day);
+        (back.year != left.year ||
+            back.month != left.month ||
+            back.day != left.day);
     return otherDay
-        ? '${_two(local.day)}/${_two(local.month)} ${formatFullTime(left)}'
+        ? '${_two(left.day)}/${_two(left.month)} ${formatFullTime(left)}'
         : formatFullTime(left);
   }
 
@@ -53,11 +61,18 @@ class ManualEntrySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final left = leftAt;
     final back = returnedAt;
+    final away =
+        secondsAway ??
+        (left != null && back != null ? back.difference(left).inSeconds : null);
     final rows = <Widget>[
       if (left != null) _Row('Hora de salida', _departure(left)),
       if (back != null) _Row('Hora de retorno', formatFullTime(back)),
-      if (left != null && back != null)
-        _Row('Tiempo fuera', formatTimeAway(back.difference(left)), big: true),
+      if (away != null)
+        _Row(
+          'Tiempo fuera',
+          formatTimeAway(Duration(seconds: away)),
+          big: true,
+        ),
     ];
     if (rows.isEmpty) return const SizedBox.shrink();
 

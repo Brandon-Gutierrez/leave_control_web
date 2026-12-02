@@ -51,6 +51,7 @@ class _ManualEntryDialogState extends State<ManualEntryDialog> {
   String _doneMessage = '';
   DateTime? _doneLeftAt;
   DateTime? _doneReturnedAt;
+  int? _doneSecondsAway;
   int _secondsLeft = 0;
   Timer? _ticker;
   Timer? _closeTimer;
@@ -90,6 +91,7 @@ class _ManualEntryDialogState extends State<ManualEntryDialog> {
           message: 'Bienvenido de regreso, ${step.person}.',
           leftAt: step.leftAt,
           returnedAt: step.returnedAt,
+          secondsAway: step.secondsAway,
         );
       }
     } on ApiException catch (e) {
@@ -158,6 +160,7 @@ class _ManualEntryDialogState extends State<ManualEntryDialog> {
     required String message,
     DateTime? leftAt,
     DateTime? returnedAt,
+    int? secondsAway,
   }) {
     _ticker?.cancel();
     setState(() {
@@ -165,6 +168,7 @@ class _ManualEntryDialogState extends State<ManualEntryDialog> {
       _doneMessage = message;
       _doneLeftAt = leftAt;
       _doneReturnedAt = returnedAt;
+      _doneSecondsAway = secondsAway;
       _phase = _Phase.done;
       _busy = false;
     });
@@ -341,6 +345,7 @@ class _ManualEntryDialogState extends State<ManualEntryDialog> {
       child: ManualEntrySummary(
         leftAt: _doneLeftAt,
         returnedAt: _doneReturnedAt,
+        secondsAway: _doneSecondsAway,
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/config/api_routes.dart';
+import '../../../core/format/comteco_time.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../models/manual_entry_step.dart';
@@ -65,9 +66,7 @@ class QrService {
         data: {'item': item, 'leaveTicket': leaveTicket, 'reason': reason},
       );
       final data = response.data;
-      return data is Map
-          ? DateTime.tryParse(data['left_at']?.toString() ?? '')
-          : null;
+      return data is Map ? parseComtecoTime(data['left_at']) : null;
     } on DioException catch (e) {
       throw ApiException.fromDio(
         e,

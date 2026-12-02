@@ -1,3 +1,4 @@
+import 'package:control_leaves_web/core/format/comteco_time.dart';
 import 'package:control_leaves_web/core/network/api_exception.dart';
 import 'package:control_leaves_web/features/qr/data/qr_service.dart';
 import 'package:control_leaves_web/features/qr/models/manual_entry_step.dart';
@@ -245,6 +246,78 @@ void main() {
     expect(find.text('2 h 26 min 16 s'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
     expect(find.text('abrir'), findsOneWidget);
+  });
+
+  test('las horas se muestran como las informa Comteco, sin pasar a la zona '
+      'del equipo', () {
+    final step = ManualEntryStep.fromJson({
+      'action': 'showHome',
+      'person': 'Juan Pérez',
+      'item': '2057',
+      'left_at': '2026-12-02T09:19:53-04:00',
+      'returned_at': '2026-12-02T09:20:31-04:00',
+      'seconds_away': 38,
+    });
+
+    expect(formatFullTime(step.leftAt!), '09:19:53');
+    expect(formatFullTime(step.returnedAt!), '09:20:31');
+    expect(step.secondsAway, 38);
+    expect(parseComtecoTime('2026-12-02 09:19:53')?.second, 53);
+    expect(parseComtecoTime(null), isNull);
+    expect(parseComtecoTime('ayer'), isNull);
+  });
+
+  testWidgets('el tiempo fuera es el que calculó el servidor con Comteco', (
+    tester,
+  ) async {
+    final service = _FakeQrService()
+      ..step = ManualEntryStep.fromJson({
+        'action': 'showHome',
+        'person': 'Juan Pérez',
+        'item': '2057',
+        'left_at': '2026-12-02T09:19:53-04:00',
+        'returned_at': '2026-12-02T09:20:31-04:00',
+        'seconds_away': 38,
+      });
+    await _open(tester, service);
+
+    await tester.enterText(find.byType(TextFormField).at(0), '2057');
+    await tester.enterText(find.byType(TextFormField).at(1), '1234567');
+    await tester.tap(find.text('Validar'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('09:19:53'), findsOneWidget);
+    expect(find.text('09:20:31'), findsOneWidget);
+    expect(find.text('38 s'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
+  });
+
+  testWidgets('si Comteco no informó las horas no se inventa ninguna', (
+    tester,
+  ) async {
+    final service = _FakeQrService()
+      ..step = ManualEntryStep.fromJson({
+        'action': 'showHome',
+        'person': 'Juan Pérez',
+        'item': '2057',
+        'left_at': null,
+        'returned_at': null,
+        'seconds_away': null,
+      });
+    await _open(tester, service);
+
+    await tester.enterText(find.byType(TextFormField).at(0), '2057');
+    await tester.enterText(find.byType(TextFormField).at(1), '1234567');
+    await tester.tap(find.text('Validar'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Retorno registrado'), findsOneWidget);
+    expect(find.text('Hora de salida'), findsNothing);
+    expect(find.text('Hora de retorno'), findsNothing);
+    expect(find.text('Tiempo fuera'), findsNothing);
+    await tester.pumpAndSettle(const Duration(milliseconds: 400));
   });
 
   test('el tiempo fuera se escribe hasta los segundos', () {

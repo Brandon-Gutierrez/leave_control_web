@@ -1,3 +1,5 @@
+import '../../../core/format/comteco_time.dart';
+
 /// Motivo que la persona ya usó tantas veces como permite el límite del
 /// período: se muestra como no permitido.
 class BlockedReason {
@@ -43,12 +45,17 @@ class ManualEntryStep {
   final String? leaveTicket;
   final DateTime? ticketExpiresAt;
 
-  /// Hora en que quedó registrado el retorno (solo en `showHome`).
+  /// Hora en que Comteco registró el retorno (solo en `showHome`); null si
+  /// Comteco no la informó.
   final DateTime? returnedAt;
 
   /// Hora de la salida que se está cerrando con el retorno (solo en
-  /// `showHome`), para decir cuánto tiempo estuvo fuera.
+  /// `showHome`), según Comteco.
   final DateTime? leftAt;
+
+  /// Segundos que estuvo fuera, calculados con las dos horas de Comteco; null
+  /// si falta alguna.
+  final int? secondsAway;
 
   const ManualEntryStep({
     required this.action,
@@ -61,6 +68,7 @@ class ManualEntryStep {
     this.ticketExpiresAt,
     this.returnedAt,
     this.leftAt,
+    this.secondsAway,
   });
 
   bool get needsReason => action == 'showReasons';
@@ -90,8 +98,9 @@ class ManualEntryStep {
       ticketExpiresAt: DateTime.tryParse(
         json['leaveTicketExpiresAt']?.toString() ?? '',
       ),
-      returnedAt: DateTime.tryParse(json['returned_at']?.toString() ?? ''),
-      leftAt: DateTime.tryParse(json['left_at']?.toString() ?? ''),
+      returnedAt: parseComtecoTime(json['returned_at']),
+      leftAt: parseComtecoTime(json['left_at']),
+      secondsAway: (json['seconds_away'] as num?)?.toInt(),
     );
   }
 }
